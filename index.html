@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wealth OS — Monte Carlo Simulator</title>
+
+  <!-- Plotly.js — interactive charting library -->
+  <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+
+  <!-- Google Fonts: Inter (UI) + JetBrains Mono (numbers/code) -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- App stylesheet -->
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<!-- ===== LOADING OVERLAY ===== -->
+<div id="loading">
+  <div class="spinner"></div>
+  <div class="loading-txt" id="loadingTxt">Running simulations…</div>
+</div>
+
+<div class="shell">
+
+  <!-- ===== HEADER ===== -->
+  <header class="header">
+    <div class="header-brand">
+      <div class="logo-box">💸</div>
+      <div>
+        <div class="header-title">Wealth OS</div>
+        <div class="header-tagline">Monte Carlo Financial Simulator</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <span class="badge green" id="simStatus">Ready</span>
+      <span class="badge">v2.0</span>
+    </div>
+  </header>
+
+  <div class="content-area">
+
+    <!-- ===== SIDEBAR: INPUT CONTROLS ===== -->
+    <aside class="sidebar">
+
+      <!-- Income & Assets -->
+      <div class="section" id="sec-income">
+        <div class="section-head" onclick="toggleSec('sec-income')">
+          <span>💰</span> Income &amp; Assets
+          <span class="chevron">▼</span>
+        </div>
+        <div class="section-body">
+          <div class="field">
+            <div class="field-label">Annual Salary (Post-Tax) <span class="field-val" id="d-salary">$55,000</span></div>
+            <input type="number" id="i-salary" value="55000" min="0" step="1000" oninput="syncDisp('i-salary','d-salary','$')">
+          </div>
+          <div class="field">
+            <div class="field-label">Current Cash / Investments <span class="field-val" id="d-cash">$2,000</span></div>
+            <input type="number" id="i-cash" value="2000" min="0" step="100" oninput="syncDisp('i-cash','d-cash','$')">
+          </div>
+        </div>
+      </div>
+
+      <!-- Debt & Expenses -->
+      <div class="section" id="sec-debt">
+        <div class="section-head" onclick="toggleSec('sec-debt')">
+          <span>💳</span> Debt &amp; Expenses
+          <span class="chevron">▼</span>
+        </div>
+        <div class="section-body">
+          <div class="field">
+            <div class="field-label">Total Debt (Credit Cards / Loans) <span class="field-val" id="d-debt">$5,000</span></div>
+            <input type="number" id="i-debt" value="5000" min="0" step="100" oninput="syncDisp('i-debt','d-debt','$')">
+          </div>
+          <div class="field">
+            <div class="field-label">Debt APR <span class="field-val" id="d-apr">22.0%</span></div>
+            <input type="range" id="i-apr" min="0" max="30" step="0.5" value="22" oninput="syncRange('i-apr','d-apr','%','1')">
+          </div>
+          <div class="field">
+            <div class="field-label">Monthly Fixed Expenses <span class="field-val" id="d-expenses">$1,800</span></div>
+            <input type="number" id="i-expenses" value="1800" min="0" step="50" oninput="syncDisp('i-expenses','d-expenses','$')">
+          </div>
+        </div>
+      </div>
+
+      <!-- Market & Risk -->
+      <div class="section" id="sec-market">
+        <div class="section-head" onclick="toggleSec('sec-market')">
+          <span>📈</span> Market &amp; Risk
+          <span class="chevron">▼</span>
+        </div>
+        <div class="section-body">
+          <div class="field">
+            <div class="field-label">Inflation Rate <span class="field-val" id="d-inflation">2.7%</span></div>
+            <input type="range" id="i-inflation" min="0" max="15" step="0.1" value="2.7" oninput="syncRange('i-inflation','d-inflation','%','1')">
+          </div>
+          <div class="field">
+            <div class="field-label">Expected Annual Return <span class="field-val" id="d-return">8.0%</span></div>
+            <input type="range" id="i-return" min="0" max="20" step="0.5" value="8" oninput="syncRange('i-return','d-return','%','1')">
+          </div>
+          <div class="field">
+            <div class="field-label">Annual Volatility (σ) <span class="field-val" id="d-vol">15.0%</span></div>
+            <input type="range" id="i-vol" min="1" max="60" step="1" value="15" oninput="syncRange('i-vol','d-vol','%','1')">
+          </div>
+          <div class="field">
+            <div class="field-label">Unexpected Expense Prob. / mo. <span class="field-val" id="d-shockp">5%</span></div>
+            <input type="range" id="i-shockp" min="0" max="25" step="1" value="5" oninput="syncRange('i-shockp','d-shockp','%','0')">
+          </div>
+          <div class="field">
+            <div class="field-label">Avg Unexpected Expense Cost <span class="field-val" id="d-shockc">$1,000</span></div>
+            <input type="number" id="i-shockc" value="1000" min="0" step="100" oninput="syncDisp('i-shockc','d-shockc','$')">
+          </div>
+        </div>
+      </div>
+
+      <!-- Simulation Settings -->
+      <div class="section" id="sec-sim">
+        <div class="section-head" onclick="toggleSec('sec-sim')">
+          <span>🎲</span> Simulation Settings
+          <span class="chevron">▼</span>
+        </div>
+        <div class="section-body">
+          <div class="field">
+            <div class="field-label">Projection Horizon <span class="field-val" id="d-years">5 years</span></div>
+            <input type="range" id="i-years" min="1" max="30" step="1" value="5"
+              oninput="document.getElementById('d-years').textContent=this.value+(+this.value===1?' year':' years')">
+          </div>
+          <div class="field">
+            <div class="field-label">Simulations <span class="field-val" id="d-trials">1,000</span></div>
+            <input type="range" id="i-trials" min="100" max="5000" step="100" value="1000"
+              oninput="document.getElementById('d-trials').textContent=(+this.value).toLocaleString()">
+          </div>
+        </div>
+      </div>
+
+      <button class="run-btn" id="runBtn" onclick="handleRun()">▶ &nbsp;Run Simulation</button>
+
+      <div class="sidebar-footer">
+        Results represent probabilistic estimates across simulated universes using Monte Carlo methods.
+        Not financial advice. Past market performance does not guarantee future returns.
+      </div>
+
+    </aside>
+
+    <!-- ===== MAIN PANEL: RESULTS ===== -->
+    <main class="main" id="mainPanel">
+
+      <!-- Empty state (visible before first run) -->
+      <div class="empty-state" id="emptyState">
+        <div class="empty-icon">📊</div>
+        <div class="empty-title">Configure your parameters &amp; run the simulation</div>
+        <div class="empty-sub">
+          Adjust the controls on the left, then click <strong>Run Simulation</strong>
+          to generate your Monte Carlo financial projection across thousands of possible futures.
+        </div>
+      </div>
+
+      <!-- Results (hidden until simulation completes) -->
+      <div id="results" class="hidden">
+
+        <!-- KPI row -->
+        <div class="kpi-row">
+          <div class="kpi c-green">
+            <div class="kpi-label">Median Net Worth</div>
+            <div class="kpi-val c-green" id="kv-nw">—</div>
+            <div class="kpi-delta" id="kd-nw">—</div>
+          </div>
+          <div class="kpi c-red">
+            <div class="kpi-label">Projected Debt</div>
+            <div class="kpi-val c-red" id="kv-debt">—</div>
+            <div class="kpi-delta" id="kd-debt">—</div>
+          </div>
+          <div class="kpi c-blue">
+            <div class="kpi-label">Debt Freedom</div>
+            <div class="kpi-val c-blue" id="kv-free" style="font-size:1.05rem; padding-top:0.15rem">—</div>
+            <div class="kpi-delta" id="kd-free">—</div>
+          </div>
+          <div class="kpi c-yellow">
+            <div class="kpi-label">Savings Rate</div>
+            <div class="kpi-val c-yellow" id="kv-savings">—</div>
+            <div class="kpi-delta" id="kd-savings">—</div>
+          </div>
+        </div>
+
+        <!-- Main net worth chart -->
+        <div class="card">
+          <div class="card-title">📈 Net Worth Trajectory — Confidence Bands</div>
+          <div id="chart-nw" style="height:340px;"></div>
+        </div>
+
+        <!-- Debt paydown + distribution side-by-side -->
+        <div class="charts-split">
+          <div class="card">
+            <div class="card-title">💳 Debt Paydown Timeline</div>
+            <div id="chart-debt" style="height:250px;"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">🎲 Final Net Worth Distribution</div>
+            <div id="chart-dist" style="height:250px;"></div>
+          </div>
+        </div>
+
+        <!-- Insight tiles (populated by app.js) -->
+        <div class="insight-grid" id="insightGrid"></div>
+
+        <!-- Analysis card (populated by app.js) -->
+        <div class="analysis" id="analysisCard">
+          <div class="analysis-title" id="analysisTitle"></div>
+          <div class="analysis-body" id="analysisBody"></div>
+        </div>
+
+        <!-- Methodology / math explanation (collapsible) -->
+        <div class="math-card">
+          <button class="math-toggle" id="mathToggle" onclick="toggleMath()">
+            ∑ &nbsp;Model Methodology &amp; Assumptions
+            <span id="mathChevron">▼</span>
+          </button>
+          <div class="math-body" id="mathBody">
+            <p>
+              <strong>Monte Carlo Simulation</strong> runs thousands of independent “universe” trials.
+              In each trial, every month’s outcome is drawn stochastically, producing a distribution of
+              possible futures rather than a single deterministic path.
+            </p>
+            <p>
+              <strong>Order of operations each month:</strong><br>
+              1. Debt interest accrues on the opening balance: <code>debt × (1 + APR/12)</code><br>
+              2. Inflation-adjusted expenses: <code>fixedExpenses × (1+r)^(m/12)</code><br>
+              3. Net cash flow = Income − Real Expenses − Shock event<br>
+              4. <strong>Debt Avalanche:</strong> surplus goes to debt first; any remainder is invested.
+                 Shortfalls drain savings, then increase debt.<br>
+              5. Investments grow by a stochastic monthly return drawn from
+                 <code>Normal(μ/12, σ/√12)</code> where μ = annual return and σ = annual volatility.
+            </p>
+            <p>
+              <strong>Shock events</strong> follow a Bernoulli process — each month independently
+              has a set probability of triggering an unexpected expense.
+            </p>
+            <p>
+              <strong>Confidence bands:</strong> P10/P90 contains 80% of all outcomes;
+              P25/P75 contains the central 50%. The median is the 50th percentile across all trials.
+            </p>
+            <p>
+              <strong>Limitations:</strong> Income is treated as constant (no raises or job loss).
+              Expenses grow with inflation only. The model assumes investments are liquid and reinvested
+              continuously. Real-world outcomes will differ.
+            </p>
+          </div>
+        </div>
+
+      </div><!-- /#results -->
+    </main>
+
+  </div><!-- /.content-area -->
+</div><!-- /.shell -->
+
+<!-- App logic -->
+<script src="app.js"></script>
+
+</body>
+</html>
