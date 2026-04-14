@@ -4,7 +4,7 @@ A browser-based personal finance simulator that uses Monte Carlo methods to proj
 
 ## What it does
 
-Rather than giving you a single deterministic forecast, Wealth OS runs thousands of independent simulations — each with randomized market returns, inflation shocks, and unexpected expenses — and shows you the full distribution of outcomes. This gives you a realistic picture of best-case, worst-case, and median scenarios for your financial situation.
+Rather than giving you a single deterministic forecast, Wealth OS runs thousands of independent simulations. Each simulation randomizes market returns, inflation shocks, and unexpected expenses and shows you the full distribution of outcomes. This gives you a realistic picture of best-case, worst-case, and median scenarios for your financial situation.
 
 ## Features
 
